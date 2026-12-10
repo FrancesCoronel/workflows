@@ -17,6 +17,7 @@ Each repo keeps a tiny caller file. The real logic lives here, so a fix in this 
 | [`ci-shell.yml`](.github/workflows/ci-shell.yml) | ShellCheck on every shell script, for dotfiles and install scripts. |
 | [`codeql.yml`](.github/workflows/codeql.yml) | CodeQL security scanning, with languages as an input. |
 | [`community-triage.yml`](.github/workflows/community-triage.yml) | Labels PRs from outside contributors as `community` so they get a careful review and never get auto-merged. |
+| [`agent-readiness.yml`](.github/workflows/agent-readiness.yml) | Fails when `AGENTS.md` is missing, over its size budget, or names an `npm run` script or relative path that doesn't exist. With `site-url`, also warns when `/llms.txt` is missing or unlinked from the homepage, an agent user agent gets a 403, or the homepage has no `<h1>` and text without JavaScript, and keeps one `agent-readiness` issue open in the repo until those pass. |
 
 ## Add to a repo
 
@@ -26,6 +27,7 @@ Each repo keeps a tiny caller file. The real logic lives here, so a fix in this 
    - or `templates/workflows/pr-shell.yml` → `.github/workflows/pr.yml` (ShellCheck)
    - `templates/workflows/codeql.yml` → `.github/workflows/codeql.yml`
    - `templates/workflows/community.yml` → `.github/workflows/community.yml`
+   - `templates/workflows/agent-readiness.yml` → `.github/workflows/agent-readiness.yml` (weekly, and on PRs that touch `AGENTS.md`)
    - `templates/dependabot.yml` → `.github/dependabot.yml`
 2. Delete any old workflows that these replace.
 3. In the repo's **Settings → General**, turn on **Allow auto-merge** and **Automatically delete head branches**.
@@ -127,6 +129,15 @@ Secret `build-env`: optional dotenv lines written to `.env.local` before the bui
 | --- | --- |
 | `languages` | `'["javascript-typescript","actions"]'` |
 | `queries` | `""` (e.g. `security-and-quality`) |
+
+**`agent-readiness.yml`**
+
+| Input | Default | |
+| --- | --- | --- |
+| `agents-md-max-bytes` | `12288` | Size budget for `AGENTS.md`. Long how-tos belong in docs or skills it links to |
+| `site-url` | `""` | Empty skips the site checks. Site checks only warn |
+| `agent-user-agent` | ClaudeBot's user agent | Sent for the 403 check |
+| `report-issue` | `true` | Outside PRs, failing site checks open or update one issue labelled `agent-readiness`, with the results as JSON, and close it once they pass. The caller grants `issues: write` |
 
 ## The quality bar
 
