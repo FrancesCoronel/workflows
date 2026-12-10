@@ -1,0 +1,22 @@
+# Copy into <repo>/.github/workflows/agent-readiness.yml
+name: Agent readiness
+
+on:
+  pull_request:
+    paths: [AGENTS.md, CLAUDE.md, package.json]
+  schedule:
+    - cron: "23 15 * * 1" # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-readiness:
+    uses: FrancesCoronel/workflows/.github/workflows/agent-readiness.yml@v1
+    permissions:
+      contents: read
+      issues: write
+    with:
+      # Delete for repos without a website
+      site-url: https://example.com
