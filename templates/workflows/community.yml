@@ -1,4 +1,6 @@
 # Copy into <repo>/.github/workflows/community.yml
+# Public repos also need a policy that allows pull_request_target for this file
+# (Settings > Actions > Policies). GitHub blocks the event there by default.
 name: Community
 
 # pull_request_target is safe here: the job only labels the PR and never

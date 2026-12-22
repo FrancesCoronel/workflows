@@ -16,7 +16,7 @@ Each repo keeps a tiny caller file. The real logic lives here, so a fix in this 
 | [`security.yml`](.github/workflows/security.yml) | Dependency review on PRs (no new vulnerable deps at any severity), zizmor on the workflows, and gitleaks for committed secrets. |
 | [`ci-shell.yml`](.github/workflows/ci-shell.yml) | ShellCheck on every shell script, for dotfiles and install scripts. |
 | [`codeql.yml`](.github/workflows/codeql.yml) | CodeQL security scanning, with languages as an input. |
-| [`community-triage.yml`](.github/workflows/community-triage.yml) | Labels PRs from outside contributors as `community` so they get a careful review and never get auto-merged. |
+| [`community-triage.yml`](.github/workflows/community-triage.yml) | Labels PRs from outside contributors as `community` so they get a careful review. Off by default on public repos, see [Good to know](#good-to-know). |
 | [`agent-readiness.yml`](.github/workflows/agent-readiness.yml) | Fails when `AGENTS.md` is missing, over its size budget, or names an `npm run` script or relative path that doesn't exist. With `site-url`, also warns when `/llms.txt` is missing or unlinked from the homepage, an agent user agent gets a 403, or the homepage has no `<h1>` and text without JavaScript, and keeps one `agent-readiness` issue open in the repo until those pass. |
 
 ## Add to a repo
@@ -26,7 +26,7 @@ Each repo keeps a tiny caller file. The real logic lives here, so a fix in this 
    - or `templates/workflows/pr-markdown.yml` → `.github/workflows/pr.yml` (Markdown CI + Dependabot auto-merge)
    - or `templates/workflows/pr-shell.yml` → `.github/workflows/pr.yml` (ShellCheck)
    - `templates/workflows/codeql.yml` → `.github/workflows/codeql.yml`
-   - `templates/workflows/community.yml` → `.github/workflows/community.yml`
+   - `templates/workflows/community.yml` → `.github/workflows/community.yml` (optional, needs a policy on public repos, see [Good to know](#good-to-know))
    - `templates/workflows/agent-readiness.yml` → `.github/workflows/agent-readiness.yml` (weekly, and on PRs that touch `AGENTS.md`)
    - `templates/dependabot.yml` → `.github/dependabot.yml`
 2. Delete any old workflows that these replace.
@@ -156,6 +156,7 @@ Coverage, accessibility and performance don't apply to Markdown and shell repos,
 
 - **Dependabot PRs can't read Actions secrets.** Any job that needs one (an AI review, Sentry upload) should skip bot PRs with `if: github.event.pull_request.user.type != 'Bot'`, or it will fail on every bump.
 - **Merges made by the workflow don't trigger other workflows.** GitHub won't start new runs from a `GITHUB_TOKEN` push. Deploys through the Vercel or Netlify apps are unaffected.
+- **`community-triage.yml` needs a policy on public repos.** It runs on `pull_request_target`, which GitHub [blocks by default in public repos](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) since December 2, 2026. Without a policy under **Settings → Actions → Policies** that allows the event for `community.yml`, every run fails at startup. A label is rarely worth that exception.
 - **Private repos can call these** because this repo is public.
 - **Callers pin to `@v1`.** Changes land on `main` first. Once they look good, push `main` to the `release` branch (`git push origin main:release`) or run the [Move v1 tag](.github/workflows/tag.yml) workflow by hand, and every repo picks them up on its next run. Breaking changes get a new `v2` tag instead.
 - **Third-party actions are pinned to commit SHAs** (with the version in a comment). Dependabot bumps them monthly in one grouped PR.
