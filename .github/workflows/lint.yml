@@ -21,3 +21,12 @@ jobs:
         run: |
           bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color .github/workflows/*.yml templates/workflows/*.yml
+
+  # Dogfood the shared auto-merge on this repo's own Dependabot PRs.
+  dependabot:
+    needs: [actionlint]
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: ./.github/workflows/dependabot-automerge.yml
+    permissions:
+      contents: write
+      pull-requests: write
