@@ -1,0 +1,263 @@
+# Reusable agent-readiness check, so the fixes from an agent-readiness audit
+# don't drift back.
+#
+# Repo checks (fail the job):
+#   - AGENTS.md exists at the root and is at most `agents-md-max-bytes`
+#   - every `npm run <script>` (and `npm test` / `npm start`) it names exists in package.json
+#   - every relative path it links to, or names in a code span, exists
+# Site checks (only with `site-url`, warn only):
+#   - /llms.txt returns 200, and the homepage links to it
+#   - an agent user agent gets a 200, not a 403
+#   - the homepage HTML has an <h1> and body text without JavaScript
+# Outside pull requests, failing site checks open or update one issue labelled
+# `agent-readiness` in the calling repo (results as JSON in the body), and the
+# issue is closed once they pass again.
+name: Agent readiness
+
+on:
+  workflow_call:
+    inputs:
+      agents-md-max-bytes:
+        description: Largest AGENTS.md allowed, in bytes
+        type: number
+        default: 12288
+      site-url:
+        description: Site to check, e.g. https://example.com. Empty skips the site checks
+        type: string
+        default: ""
+      agent-user-agent:
+        description: User agent sent for the agent check
+        type: string
+        default: "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"
+      report-issue:
+        description: Open or update an issue when site checks fail (never on pull requests). Needs issues write
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    name: repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check AGENTS.md
+        env:
+          MAX_BYTES: ${{ inputs.agents-md-max-bytes }}
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readFileSync, statSync, appendFileSync } from "node:fs";
+          import { posix } from "node:path";
+
+          const maxBytes = Number(process.env.MAX_BYTES || 12288);
+          const file = "AGENTS.md";
+          const results = [];
+          const add = (check, ok, detail) => results.push({ check, ok, detail });
+
+          if (!existsSync(file)) {
+            add("AGENTS.md exists", false, "No AGENTS.md at the repo root");
+          } else {
+            add("AGENTS.md exists", true, "");
+            const size = statSync(file).size;
+            add(
+              `AGENTS.md is at most ${maxBytes} bytes`,
+              size <= maxBytes,
+              `${size} bytes${size > maxBytes ? `, ${size - maxBytes} over. Move how-tos into docs or skills and link them` : ""}`
+            );
+
+            const text = readFileSync(file, "utf8");
+
+            // npm scripts named anywhere in the file, code blocks included
+            const named = new Set();
+            for (const m of text.matchAll(/\bnpm run(?:-script)? ([A-Za-z0-9:_.\-]+)/g)) named.add(m[1]);
+            for (const m of text.matchAll(/\bnpm (test|start)\b/g)) named.add(m[1]);
+            if (named.size) {
+              let scripts = {};
+              try {
+                scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {};
+              } catch {
+                // no package.json: every named script is missing
+              }
+              const missing = [...named].filter((s) => !(s in scripts)).sort();
+              add(
+                "Every npm script AGENTS.md names exists in package.json",
+                missing.length === 0,
+                missing.length ? `Missing: ${missing.map((s) => `\`${s}\``).join(", ")}` : `${named.size} checked`
+              );
+            }
+
+            // Relative paths: Markdown links, and code spans that look like a repo path.
+            // Fenced code blocks are skipped, since they hold example commands.
+            const prose = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+            const topLevel = (p) => p.split("/")[0];
+            const candidates = new Map();
+
+            for (const m of prose.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+              const target = m[1];
+              if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(target)) continue;
+              candidates.set(target, "link");
+            }
+            for (const m of prose.matchAll(/`([^`\n]+)`/g)) {
+              const span = m[1];
+              // Skip commands, globs, placeholders, URL paths, packages and flags
+              if (/[\s*?<>{}[\]$|=,'"()]/.test(span) || /^([/~@-]|https?:)/.test(span)) continue;
+              // Only spans with a slash whose first folder exists here: that skips package imports
+              // such as next/image, and bare file names that may live in another repo
+              if (span.includes("/") && existsSync(topLevel(span))) candidates.set(span, "code");
+            }
+
+            const broken = [];
+            for (const raw of candidates.keys()) {
+              const p = posix.normalize(raw.replace(/[#?].*$/, "").replace(/:\d+(:\d+)?$/, "").replace(/[.,;:]+$/, ""));
+              if (!p || p === ".") continue;
+              if (!existsSync(p)) broken.push(raw);
+            }
+            add(
+              "Every relative path AGENTS.md mentions exists",
+              broken.length === 0,
+              broken.length ? `Missing: ${broken.map((p) => `\`${p}\``).join(", ")}` : `${candidates.size} checked`
+            );
+          }
+
+          const lines = ["## Agent readiness: repo", "", "| Check | Result | Detail |", "| --- | --- | --- |"];
+          for (const r of results) {
+            lines.push(`| ${r.check} | ${r.ok ? "✅ pass" : "❌ fail"} | ${r.detail.replace(/\|/g, "\\|")} |`);
+            if (!r.ok) console.log(`::error file=${file},title=${r.check}::${r.detail}`);
+          }
+          const summary = lines.join("\n") + "\n";
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          process.exit(results.every((r) => r.ok) ? 0 : 1);
+          JS
+
+  site:
+    name: site
+    if: inputs.site-url != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check the site
+        env:
+          SITE_URL: ${{ inputs.site-url }}
+          AGENT_UA: ${{ inputs.agent-user-agent }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, writeFileSync } from "node:fs";
+
+          const site = new URL(process.env.SITE_URL);
+          const agentUa = process.env.AGENT_UA;
+          const browserUa = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+          const results = [];
+          const add = (check, ok, detail) => results.push({ check, ok, detail });
+
+          const get = async (path, ua) => {
+            const url = new URL(path, site);
+            try {
+              const res = await fetch(url, {
+                headers: { "user-agent": ua, accept: "text/html,text/plain,*/*" },
+                redirect: "follow",
+                signal: AbortSignal.timeout(20000),
+              });
+              return { url: url.href, status: res.status, body: await res.text() };
+            } catch (error) {
+              return { url: url.href, status: 0, body: "", error: String(error.cause?.code ?? error.message) };
+            }
+          };
+          const statusText = (r) => (r.status ? `HTTP ${r.status}` : `no response (${r.error})`);
+
+          const llms = await get("/llms.txt", browserUa);
+          add("/llms.txt returns 200", llms.status === 200, `${statusText(llms)} from ${llms.url}`);
+
+          const home = await get("/", browserUa);
+          const html = home.status === 200 ? home.body : "";
+          const linksLlms = /<(?:a|link)\b[^>]*\bhref=["'](?:https?:\/\/[^"'/]+)?\/llms\.txt["'#?]/i.test(html);
+          add(
+            "The homepage links to /llms.txt",
+            linksLlms,
+            home.status !== 200 ? `homepage: ${statusText(home)}` : linksLlms
+                ? "found"
+                : /<meta\b[^>]*name=["']llms\.txt["']/i.test(html)
+                  ? 'only a <meta name="llms.txt"> tag; agents find llms.txt through links, so add an <a href="/llms.txt">'
+                  : "no <a> or <link> with href /llms.txt in the homepage HTML"
+          );
+
+          const asAgent = await get("/", agentUa);
+          add(
+            `The homepage answers an agent user agent with 200`,
+            asAgent.status === 200,
+            `${statusText(asAgent)} for user agent "${agentUa}"`
+          );
+
+          // What an agent sees without running JavaScript
+          const hasH1 = /<h1\b[^>]*>[\s\S]*?\S[\s\S]*?<\/h1>/i.test(html);
+          const bodyHtml = (html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html)
+            .replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ")
+            .replace(/<[^>]+>/g, " ");
+          const words = bodyHtml.replace(/&[a-z#0-9]+;/gi, " ").split(/\s+/).filter((w) => /\w/.test(w)).length;
+          add(
+            "The homepage HTML has an <h1> and body text without JavaScript",
+            hasH1 && words >= 50,
+            home.status !== 200 ? `homepage: ${statusText(home)}` : `${hasH1 ? "<h1> found" : "no <h1>"}, ${words} words of text`
+          );
+
+          const lines = [`## Agent readiness: ${site.origin}`, "", "| Check | Result | Detail |", "| --- | --- | --- |"];
+          for (const r of results) {
+            lines.push(`| ${r.check.replace(/</g, "&lt;")} | ${r.ok ? "✅ pass" : "⚠️ warn"} | ${r.detail.replace(/\|/g, "\\|").replace(/</g, "&lt;")} |`);
+            if (!r.ok) console.log(`::warning title=${r.check}::${r.detail}`);
+          }
+          const summary = lines.join("\n") + "\n";
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          writeFileSync(
+            "agent-readiness-results.json",
+            JSON.stringify({ site: site.origin, checked_at: new Date().toISOString(), failing: results.filter((r) => !r.ok).length, results }, null, 2)
+          );
+          writeFileSync("agent-readiness-summary.md", summary);
+          JS
+      - name: Open, update or close the issue
+        if: inputs.report-issue && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          label=agent-readiness
+          title="Agent readiness: site checks failing"
+          failing=$(jq .failing agent-readiness-results.json)
+          existing=$(gh issue list -R "$REPO" --label "$label" --state open --json number -q '.[0].number // empty')
+
+          if [ "$failing" -gt 0 ]; then
+            {
+              echo "The weekly agent-readiness check found $failing failing site check(s). Latest run: $RUN_URL"
+              echo
+              cat agent-readiness-summary.md
+              echo
+              echo "<details><summary>Results as JSON</summary>"
+              echo
+              echo '```json'
+              cat agent-readiness-results.json
+              echo '```'
+              echo
+              echo "</details>"
+              echo
+              echo "This issue is updated on every run and closed once every site check passes."
+            } > body.md
+            gh label create "$label" --color FBCA04 --description "Found by the agent-readiness workflow" --force -R "$REPO"
+            if [ -n "$existing" ]; then
+              gh issue edit "$existing" -R "$REPO" --body-file body.md
+            else
+              gh issue create -R "$REPO" --title "$title" --label "$label" --body-file body.md
+            fi
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" -R "$REPO" --comment "Every site check passes as of $RUN_URL"
+          fi
