@@ -1,4 +1,5 @@
-# Lints this repo's own workflows and templates on every change.
+# Runs this repo's own checks on every change: actionlint, plus the shared
+# workflows it publishes, called from this checkout.
 name: Lint
 
 on:
@@ -22,9 +23,30 @@ jobs:
           bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color .github/workflows/*.yml templates/workflows/*.yml
 
+  markdown:
+    uses: ./.github/workflows/ci-markdown.yml
+
+  security:
+    uses: ./.github/workflows/security.yml
+
+  codeql:
+    uses: ./.github/workflows/codeql.yml
+    with:
+      languages: '["actions"]'
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+  agent-readiness:
+    uses: ./.github/workflows/agent-readiness.yml
+    permissions:
+      contents: read
+      issues: write # the shared workflow asks for it; only its site check uses it
+
   # Dogfood the shared auto-merge on this repo's own Dependabot PRs.
   dependabot:
-    needs: [actionlint]
+    needs: [actionlint, markdown, security, codeql, agent-readiness]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     uses: ./.github/workflows/dependabot-automerge.yml
     permissions:
