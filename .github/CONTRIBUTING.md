@@ -6,7 +6,7 @@ These workflows run on every pull request in [@FrancesCoronel](https://github.co
 
 - Bug fixes, such as a job that fails on a valid repo or skips a check it should run
 - Security hardening, such as tighter permissions or safer handling of untrusted input
-- Docs fixes in the README
+- Docs fixes in the README or the docs site in `docs/`
 
 For a new workflow or a new input, [open an issue](https://github.com/FrancesCoronel/workflows/issues/new/choose) first so we can agree on the shape.
 
@@ -22,7 +22,7 @@ For a new workflow or a new input, [open an issue](https://github.com/FrancesCor
 - Pin third-party actions to a full commit SHA, with the version in a comment. `actions/*` and `github/*` may use tags.
 - Every workflow declares `permissions`, as narrow as the job allows.
 - Never interpolate untrusted input (PR titles, branch names, issue text) straight into a `run:` script. Pass it through `env:` instead.
-- If you add or rename an input, update the Inputs tables in the README and the files in `templates/`.
+- If you add or rename an input, update the Inputs tables in the README, the workflow's page in `docs/workflows/`, and the files in `templates/`.
 - Callers pin to `@v1`, so a change that breaks existing callers needs a new major tag.
 
 ## Security problems

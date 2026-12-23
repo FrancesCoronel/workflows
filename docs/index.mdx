@@ -1,0 +1,62 @@
+---
+title: "Shared workflows"
+description: "Reusable GitHub Actions for Node, Markdown and shell repos. Each repo keeps a small caller file, and the logic lives in one place."
+keywords: ["github actions", "reusable workflows", "workflow_call", "ci"]
+---
+
+`FrancesCoronel/workflows` holds reusable GitHub Actions workflows. A repo calls them with a few lines of YAML instead of copying jobs around, so a fix here reaches every project on its next run.
+
+```yaml .github/workflows/pr.yml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+```
+
+Any repo can call them, public or private, because this repo is public.
+
+## Pick the workflows you need
+
+<Columns cols={2}>
+  <Card title="Node CI" icon="hexagon" href="/workflows/ci-node">
+    Installs with npm, pnpm or yarn, runs lint, typecheck, test and build, and audits production dependencies.
+  </Card>
+  <Card title="Coverage" icon="chart-line" href="/workflows/coverage">
+    Fails below a coverage floor, and fails a PR that lowers coverage from the base branch.
+  </Card>
+  <Card title="Web quality" icon="gauge" href="/workflows/web-quality">
+    Builds and serves a web app, then runs axe-core and Lighthouse CI against your pages.
+  </Card>
+  <Card title="Security" icon="shield" href="/workflows/security">
+    Dependency review, zizmor on your workflows and gitleaks for committed secrets.
+  </Card>
+  <Card title="CodeQL" icon="search-code" href="/workflows/codeql">
+    CodeQL code scanning, with the languages as an input.
+  </Card>
+  <Card title="Markdown CI" icon="file-text" href="/workflows/ci-markdown">
+    markdownlint and a lychee link check for docs and awesome-list repos.
+  </Card>
+  <Card title="Shell CI" icon="terminal" href="/workflows/ci-shell">
+    ShellCheck on every shell script, for dotfiles and install scripts.
+  </Card>
+  <Card title="Dependabot auto-merge" icon="git-pull-request" href="/workflows/dependabot-automerge">
+    Merges patch and minor bumps after CI passes. Major bumps wait for you.
+  </Card>
+  <Card title="Agent readiness" icon="sparkles" href="/workflows/agent-readiness">
+    Keeps `AGENTS.md` accurate, and checks that a site is readable by AI agents.
+  </Card>
+  <Card title="Community triage" icon="users" href="/workflows/community-triage">
+    Labels pull requests from outside contributors.
+  </Card>
+</Columns>
+
+## Which workflows fit which repo
+
+| Repo type | Workflows |
+| --- | --- |
+| Node app or site | [Node CI](/workflows/ci-node), [Coverage](/workflows/coverage), [Web quality](/workflows/web-quality), [Security](/workflows/security), [CodeQL](/workflows/codeql), [Dependabot auto-merge](/workflows/dependabot-automerge) |
+| Node library or extension | The same, without Web quality |
+| Docs or awesome list | [Markdown CI](/workflows/ci-markdown), [Security](/workflows/security), [Dependabot auto-merge](/workflows/dependabot-automerge) |
+| Dotfiles or shell scripts | [Shell CI](/workflows/ci-shell), [Security](/workflows/security) |
+| Any repo with an `AGENTS.md` | [Agent readiness](/workflows/agent-readiness) |
+
+Every repo aims for the same [quality bar](/quality-bar). To set one up, follow the [quickstart](/quickstart).

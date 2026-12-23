@@ -1,0 +1,26 @@
+---
+title: "Quality bar"
+description: "The tests, accessibility, performance and security bar every repo aims for, and the workflow that checks each one."
+keywords: ["coverage", "wcag", "lighthouse", "security gates"]
+---
+
+Every repo aims for the same bar. A gate that a repo can't meet yet starts where the repo is today, and only moves up.
+
+| | Gate | Bar |
+| --- | --- | --- |
+| Tests | [Coverage](/workflows/coverage) | 100% lines, branches, functions and statements. Repos below that ratchet up and can never go down |
+| Accessibility | [Web quality](/workflows/web-quality) | Zero axe violations at WCAG 2 AA on every listed page, and a Lighthouse accessibility score of 100 |
+| Performance | [Web quality](/workflows/web-quality) | Lighthouse performance 90+, best practices and SEO 100 |
+| Security | [Security](/workflows/security), [CodeQL](/workflows/codeql), [Node CI](/workflows/ci-node) audit | No new vulnerable deps, no high or critical vulns in production deps, no CodeQL alerts, no workflow findings, no committed secrets |
+
+Coverage, accessibility and performance don't apply to Markdown and shell repos, so those run [Security](/workflows/security) and their own linters.
+
+## Why performance stops at 90
+
+Lighthouse scores on shared GitHub runners move a few points between runs. A floor of 1.0 for performance would fail at random, so the default is 0.9. The other three categories are steady enough to hold at 100.
+
+## Starting below the bar
+
+- **Coverage**: set `min: 0` (or the current number) in the caller. The ratchet then fails any PR that lowers coverage, so it only climbs. The job summary says when the floor can go up.
+- **Type errors**: set `typecheck: false` on [Node CI](/workflows/ci-node) until they are fixed.
+- **Lighthouse**: lower `performance-min` or another `*-min` input on [Web quality](/workflows/web-quality), and raise it as pages improve.

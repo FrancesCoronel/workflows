@@ -1,0 +1,84 @@
+---
+title: "Quickstart"
+description: "Add the shared workflows to a repo by copying a template, then turn on auto-merge."
+keywords: ["setup", "templates", "caller workflow", "dependabot"]
+---
+
+The [`templates/`](https://github.com/FrancesCoronel/workflows/tree/main/templates) folder has ready-made caller files. Copy the ones that fit your repo, then adjust the inputs.
+
+<Steps>
+  <Step title="Copy a PR workflow">
+    Pick one template for the repo type and save it as `.github/workflows/pr.yml`:
+
+    | Template | For |
+    | --- | --- |
+    | [`templates/workflows/pr.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/pr.yml) | Node repos: CI, coverage, security, web quality and Dependabot auto-merge |
+    | [`templates/workflows/pr-markdown.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/pr-markdown.yml) | Docs and awesome lists: Markdown CI, security and Dependabot auto-merge |
+    | [`templates/workflows/pr-shell.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/pr-shell.yml) | Dotfiles and shell scripts: ShellCheck and security |
+
+    In the Node template, delete the `web-quality` job for libraries and extensions, and set `coverage` `min` to where the repo is today.
+  </Step>
+  <Step title="Add the optional workflows">
+    Copy any of these into `.github/workflows/` with the same file name:
+
+    - [`codeql.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/codeql.yml): CodeQL on pushes, PRs and a weekly schedule.
+    - [`agent-readiness.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/agent-readiness.yml): weekly, and on PRs that touch `AGENTS.md`. Set `site-url`, or delete it for repos without a website.
+    - [`community.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/community.yml): labels outside contributions. Public repos need a policy first, see [Community triage](/workflows/community-triage).
+  </Step>
+  <Step title="Add the Dependabot config">
+    Copy [`templates/dependabot.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/dependabot.yml) to `.github/dependabot.yml`. It groups patch and minor bumps into one weekly PR per ecosystem, so there is one PR to auto-merge instead of eight.
+  </Step>
+  <Step title="Delete the workflows these replace">
+    Remove old CI, lint or CodeQL workflows that now run twice.
+  </Step>
+  <Step title="Turn on auto-merge">
+    In the repo's **Settings → General**, turn on **Allow auto-merge** and **Automatically delete head branches**.
+  </Step>
+  <Step title="Require the CI check (optional)">
+    For public repos, add a branch ruleset on `main` that requires the `ci / ci` check. Auto-merge then also waits for any other required checks, such as a Vercel deploy.
+  </Step>
+</Steps>
+
+## A minimal caller
+
+This runs Node CI on every PR and merges Dependabot bumps once it passes:
+
+```yaml .github/workflows/pr.yml
+name: PR
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+
+  dependabot:
+    needs: ci
+    uses: FrancesCoronel/workflows/.github/workflows/dependabot-automerge.yml@v1
+    permissions:
+      contents: write
+      pull-requests: write
+```
+
+<Note>
+A job that calls a reusable workflow can only grant permissions the caller's workflow allows. Keep the top-level `permissions: contents: read`, and grant more on the one job that needs it, as the `dependabot` job does above.
+</Note>
+
+## Pass inputs
+
+Inputs go under `with`. Each workflow page lists its inputs and defaults.
+
+```yaml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+    with:
+      working-directory: apps/web
+      extra-scripts: lint:md
+```

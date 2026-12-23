@@ -1,0 +1,45 @@
+---
+title: "Markdown CI"
+description: "Lint Markdown with markdownlint and check links with lychee, for docs and awesome-list repos."
+icon: "file-text"
+keywords: ["ci-markdown.yml", "markdownlint", "lychee", "broken links", "awesome list"]
+---
+
+[`ci-markdown.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/ci-markdown.yml) runs markdownlint, then checks links with lychee.
+
+On PRs, lychee only checks the Markdown files the PR adds or changes, so a new link gets checked without old link rot blocking the PR. On pushes it checks every Markdown file.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-markdown.yml@v1
+```
+
+The full caller, with security and Dependabot auto-merge, is in [`templates/workflows/pr-markdown.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/pr-markdown.yml).
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `lint` | boolean | `true` | Run markdownlint-cli2 |
+| `lint-globs` | string | `**/*.md`, skipping `.github` and `node_modules` | Files to lint, one glob per line. Start a line with `#` to exclude |
+| `links` | boolean | `true` | Check links with lychee |
+| `lychee-args` | string | `""` | Extra lychee arguments, such as `--exclude linkedin.com` |
+
+## Secrets and permissions
+
+No secrets. The workflow only needs `contents: read`. lychee uses the run's `GITHUB_TOKEN` to avoid GitHub rate limits.
+
+## markdownlint config
+
+A repo with its own `.markdownlint*` or `.markdownlint-cli2.*` file keeps it. Without one, the workflow turns off three rules that fight normal prose:
+
+- `MD013`: line length
+- `MD033`: inline HTML
+- `MD041`: first line must be a heading
+
+## Links that count as working
+
+lychee treats these responses as working, since many sites block bots: 200, 202, 206, 403, 415, 429 and 999. `mailto:` links are skipped. Broken links show as annotations on the PR, one per file.

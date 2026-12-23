@@ -1,0 +1,62 @@
+---
+title: "CodeQL"
+description: "Run CodeQL code scanning, with the languages and extra query suites as inputs."
+icon: "search-code"
+keywords: ["codeql.yml", "code scanning", "sast", "security-events"]
+---
+
+[`codeql.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/codeql.yml) runs CodeQL once per language, without a build step (`build-mode: none`). Results show in the repo's **Security → Code scanning** tab.
+
+## Usage
+
+Copy [`templates/workflows/codeql.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/codeql.yml) to `.github/workflows/codeql.yml`. It runs on pushes to `main`, on PRs and every Monday:
+
+```yaml .github/workflows/codeql.yml
+name: CodeQL
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+
+jobs:
+  codeql:
+    uses: FrancesCoronel/workflows/.github/workflows/codeql.yml@v1
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+```
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `languages` | string | `'["javascript-typescript","actions"]'` | JSON array of CodeQL languages |
+| `queries` | string | `""` | Extra query suites, such as `security-and-quality` |
+
+## Permissions
+
+The calling job must grant:
+
+| Permission | Why |
+| --- | --- |
+| `contents: read` | Check out the code |
+| `security-events: write` | Upload results to code scanning |
+| `actions: read` | Read workflow run details |
+
+## Example: a workflows-only repo
+
+```yaml
+jobs:
+  codeql:
+    uses: FrancesCoronel/workflows/.github/workflows/codeql.yml@v1
+    with:
+      languages: '["actions"]'
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+```

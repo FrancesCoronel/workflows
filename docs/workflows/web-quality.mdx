@@ -1,0 +1,99 @@
+---
+title: "Web quality"
+description: "Build and serve a web app, then run axe-core at desktop and phone widths and Lighthouse CI against your pages."
+icon: "gauge"
+keywords: ["web-quality.yml", "lighthouse ci", "axe-core", "accessibility", "wcag", "performance", "http2"]
+---
+
+[`web-quality.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/web-quality.yml) builds a web app, starts it, and tests the pages you list:
+
+- **Accessibility**: axe-core at desktop and phone widths. Any WCAG 2 AA violation fails the job.
+- **Lighthouse CI**: three runs per page. By default performance must be 90 or more, and accessibility, best practices and SEO must be 100.
+
+The job summary lists the results, and the Lighthouse reports are uploaded as a `lighthouse` artifact.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  web-quality:
+    uses: FrancesCoronel/workflows/.github/workflows/web-quality.yml@v1
+    with:
+      urls: |
+        /
+        /about
+        /posts
+```
+
+The app needs `build` and `start` scripts, and `start` must serve on `port` (3000 by default). The job waits up to two minutes for the server to answer.
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | string | `/` | Paths to test, one per line. Full `http` URLs also work |
+| `build-script` | string | `build` | Script that builds the app. Empty skips the build |
+| `start-script` | string | `start` | Script that serves the built app |
+| `port` | number | `3000` | Port the app listens on |
+| `node-version` | string | `""` | Node version. Empty uses `.nvmrc` or `.node-version` if present, else 24 |
+| `working-directory` | string | `.` | For monorepos or apps in a subfolder |
+| `a11y` | boolean | `true` | Run axe-core |
+| `a11y-standard` | string | `WCAG2AA` | `WCAG2A`, `WCAG2AA` or `WCAG2AAA` |
+| `lighthouse` | boolean | `true` | Run Lighthouse CI |
+| `lighthouse-preset` | string | `mobile` | `mobile` (a mid-range phone on slow 4G) or `desktop` |
+| `http2` | boolean | `false` | Run Lighthouse over HTTPS and HTTP/2, see below |
+| `lighthouse-config` | string | `""` | Path to your own `lighthouserc.json`. Empty generates one from `urls` and the minimums |
+| `performance-min` | number | `0.9` | Minimum Lighthouse performance score, from 0 to 1 |
+| `accessibility-min` | number | `1` | Minimum accessibility score |
+| `best-practices-min` | number | `1` | Minimum best practices score |
+| `seo-min` | number | `1` | Minimum SEO score |
+
+## Secrets
+
+| Secret | Required | Description |
+| --- | --- | --- |
+| `build-env` | No | Dotenv lines written to `.env.local` before the build, for apps that need env vars to build |
+
+```yaml
+jobs:
+  web-quality:
+    uses: FrancesCoronel/workflows/.github/workflows/web-quality.yml@v1
+    secrets:
+      build-env: ${{ secrets.WEB_QUALITY_ENV }}
+```
+
+Dependabot PRs can't read Actions secrets, so a build that needs them fails on bot PRs. See [Troubleshooting](/troubleshooting#dependabot-prs-cant-read-secrets).
+
+## Permissions
+
+The workflow only needs `contents: read`.
+
+## Gate phone and desktop
+
+Call the workflow once per preset:
+
+```yaml
+jobs:
+  web-quality-phone:
+    uses: FrancesCoronel/workflows/.github/workflows/web-quality.yml@v1
+    with:
+      http2: true
+      urls: /
+
+  web-quality-desktop:
+    uses: FrancesCoronel/workflows/.github/workflows/web-quality.yml@v1
+    with:
+      lighthouse-preset: desktop
+      a11y: false # already covered by the phone job
+      http2: true
+      performance-min: 1
+      urls: /
+```
+
+## HTTP/2
+
+Plain `localhost` serves HTTP/1.1, which Lighthouse's phone simulation scores about 5 points lower than the HTTP/2 most hosts use in production. With `http2: true`, the workflow puts a local HTTPS and HTTP/2 proxy in front of the app, with a self-signed certificate on `port` + 443, and runs Lighthouse through it. axe still uses plain `localhost`.
+
+## Bring your own Lighthouse config
+
+Set `lighthouse-config` to a `lighthouserc.json` in the repo. Leave out `startServerCommand`, since the workflow has already started the server. With your own config, Lighthouse ignores `lighthouse-preset`, `http2` and the `*-min` inputs, and tests the URLs in your file. axe still tests `urls`.

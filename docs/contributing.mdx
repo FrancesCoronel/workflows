@@ -1,0 +1,41 @@
+---
+title: "Contributing"
+description: "How to change a shared workflow safely, check it, and report problems."
+keywords: ["contributing", "actionlint", "security policy"]
+---
+
+Fixes and hardening are welcome. A change here reaches every repo that calls the workflow, so keep changes small and backward compatible.
+
+## Rules for workflow changes
+
+- Pin third-party actions to a full commit SHA, with the version in a comment. `actions/*` and `github/*` may use tags.
+- Every workflow declares `permissions`, as narrow as the job allows. A new permission breaks every caller that doesn't grant it, so it's a breaking change.
+- Never put untrusted input (PR titles, branch names, issue text) straight into a `run:` script. Pass it through `env:`.
+- Never print secrets to the logs.
+- When you add or rename an input, update the README, the matching page in `docs/workflows/`, and `templates/`.
+- Existing `@v1` callers must keep working. A breaking change needs a `v2` tag.
+
+## Check a change
+
+```bash
+actionlint .github/workflows/*.yml templates/workflows/*.yml
+```
+
+The repo's own [`lint.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/lint.yml) runs actionlint plus the shared Markdown, security, CodeQL and agent-readiness workflows on every PR. For a behavior change, also point one caller at your branch in a draft PR. See [Versions and releases](/releases#test-a-change-before-release).
+
+## Preview these docs
+
+The docs live in `docs/`. To preview them:
+
+```bash
+npm i -g mint
+cd docs
+mint dev
+```
+
+## More
+
+- [Contributing guide](https://github.com/FrancesCoronel/workflows/blob/main/.github/CONTRIBUTING.md)
+- [Code of conduct](https://github.com/FrancesCoronel/workflows/blob/main/.github/CODE_OF_CONDUCT.md)
+- [Security policy](https://github.com/FrancesCoronel/workflows/blob/main/SECURITY.md): how to report a vulnerability
+- [Report a problem](https://github.com/FrancesCoronel/workflows/issues/new/choose)

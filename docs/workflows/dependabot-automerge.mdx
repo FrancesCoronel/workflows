@@ -1,0 +1,59 @@
+---
+title: "Dependabot auto-merge"
+description: "Merge Dependabot patch and minor bumps once CI passes. Major bumps get a label and a comment, and wait for you."
+icon: "git-pull-request"
+keywords: ["dependabot-automerge.yml", "dependabot", "auto-merge", "semver"]
+---
+
+[`dependabot-automerge.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/dependabot-automerge.yml) reads the Dependabot PR's metadata and:
+
+- **Patch and minor bumps**: merges the PR. It turns on auto-merge, which also waits for required checks. Repos without branch protection can't use auto-merge, so it merges directly.
+- **Major bumps**: adds a `major-update` label and one comment with the old and new versions, then waits for a human.
+
+It only runs on PRs opened by `dependabot[bot]`, so it's safe to call on every PR.
+
+## Usage
+
+Call it with `needs` so it only runs after your checks pass:
+
+```yaml .github/workflows/pr.yml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+
+  dependabot:
+    needs: ci
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: FrancesCoronel/workflows/.github/workflows/dependabot-automerge.yml@v1
+    permissions:
+      contents: write
+      pull-requests: write
+```
+
+<Warning>
+Without `needs`, the merge can run before CI finishes. List every check job in `needs`, such as `needs: [ci, coverage, security]`.
+</Warning>
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `merge-method` | string | `squash` | `squash`, `merge` or `rebase` |
+| `allow-major` | boolean | `false` | Auto-merge major bumps too. Only for repos with strong tests |
+
+## Permissions
+
+The calling job must grant:
+
+| Permission | Why |
+| --- | --- |
+| `contents: write` | Merge the PR |
+| `pull-requests: write` | Turn on auto-merge, add the label and comment |
+
+## Repo settings
+
+Turn on **Allow auto-merge** in the repo's **Settings → General**. Pair it with [`templates/dependabot.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/dependabot.yml), which groups patch and minor bumps into one PR per ecosystem.
+
+<Note>
+Merges made by this workflow use `GITHUB_TOKEN`, so they don't start other workflows, such as a push-to-`main` CI run. Deploys through the Vercel or Netlify GitHub apps still run.
+</Note>

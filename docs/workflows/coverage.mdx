@@ -1,0 +1,70 @@
+---
+title: "Coverage"
+description: "Fail below a test coverage floor, and fail any PR that lowers coverage from the base branch."
+icon: "chart-line"
+keywords: ["coverage.yml", "istanbul", "json-summary", "vitest", "jest", "ratchet"]
+---
+
+[`coverage.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/coverage.yml) runs the repo's coverage script and reads the Istanbul `coverage-summary.json` it writes. It checks two things:
+
+1. **Floor**: lines, branches, functions and statements must each be at least `min`.
+2. **Ratchet**: on PRs, it also runs the base branch, and fails if any of the four drops by more than 0.1 points.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  coverage:
+    uses: FrancesCoronel/workflows/.github/workflows/coverage.yml@v1
+    with:
+      min: 80
+```
+
+## Set up the coverage script
+
+Add a `test:coverage` script that writes a json-summary report:
+
+<CodeGroup>
+
+```json Vitest
+{
+  "scripts": {
+    "test:coverage": "vitest run --coverage --coverage.reporter=json-summary --coverage.reporter=text"
+  }
+}
+```
+
+```json Jest
+{
+  "scripts": {
+    "test:coverage": "jest --coverage --coverageReporters=json-summary --coverageReporters=text"
+  }
+}
+```
+
+</CodeGroup>
+
+With no `test:coverage` script, the job counts coverage as 0% and warns. `min: 0` then passes and anything higher fails. If the script runs but writes no summary file, the job fails and says so.
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `node-version` | string | `""` | Node version. Empty uses `.nvmrc` or `.node-version` if present, else 24 |
+| `working-directory` | string | `.` | For monorepos or apps in a subfolder |
+| `script` | string | `test:coverage` | `package.json` script that runs tests with coverage |
+| `setup` | string | `""` | Shell command run after install, such as `npx playwright install --with-deps chromium` for browser tests |
+| `summary-path` | string | `coverage/coverage-summary.json` | Summary file the script writes, relative to `working-directory` |
+| `min` | number | `100` | Floor, in percent, every metric must meet |
+| `target` | number | `100` | Goal shown in the job summary |
+| `ratchet` | boolean | `true` | On PRs, fail if any metric drops below the base branch |
+
+## Secrets and permissions
+
+No secrets. The workflow only needs `contents: read`.
+
+## Raising the floor
+
+A repo with few tests starts at `min: 0`, or at today's number. The ratchet stops coverage going down in the meantime, and the job summary says when every metric is above the floor and `min` can go up.
+
+If the base branch's coverage run fails, the job warns and skips the ratchet instead of failing the PR.

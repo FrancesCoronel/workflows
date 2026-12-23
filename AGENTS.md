@@ -14,6 +14,7 @@ Reusable GitHub Actions workflows that Frances's other repos call. A change here
 | `templates/workflows/` | Caller files to copy into another repo's `.github/workflows/` |
 | `templates/dependabot.yml` | Dependabot config to copy into another repo's `.github/` |
 | `README.md` | What each workflow does, its inputs, and the quality bar |
+| `docs/` | Mintlify docs site: `docs.json` plus a page per workflow in `docs/workflows/`. Check with `mint validate` and `mint broken-links` from `docs/` |
 
 ## Rules
 
@@ -21,7 +22,7 @@ Reusable GitHub Actions workflows that Frances's other repos call. A change here
 - Every workflow declares `permissions`, as narrow as the job allows. A new permission in a reusable workflow breaks every caller that doesn't grant it, so treat it as a breaking change.
 - Never interpolate untrusted input (PR titles, branch names, issue text) into a `run:` script. Pass it through `env:`.
 - Never print secrets to the logs.
-- If you add or rename an input, update the README's Inputs tables and `templates/`.
+- If you add or rename an input, update the README's Inputs tables, the workflow's page in `docs/workflows/`, and `templates/`.
 - Existing `@v1` callers must keep working. A breaking change needs a `v2` tag.
 
 ## Check a change

@@ -4,6 +4,8 @@ Shared GitHub Actions for all of [@FrancesCoronel](https://github.com/FrancesCor
 
 Each repo keeps a tiny caller file. The real logic lives here, so a fix in this repo reaches every project at once.
 
+The full docs, with a page per workflow, live in [`docs/`](docs) and publish with [Mintlify](https://mintlify.com). Preview them with `npm i -g mint && cd docs && mint dev`.
+
 ## What's inside
 
 | Workflow | What it does |
