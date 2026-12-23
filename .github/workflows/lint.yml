@@ -44,7 +44,8 @@ jobs:
       contents: read
       issues: write # the shared workflow asks for it; only its site check uses it
 
-  # Dogfood the shared auto-merge on this repo's own Dependabot PRs.
+  # Dogfood the shared auto-merge on this repo's own Dependabot PRs. They only
+  # bump actions, so it labels them for review instead of merging.
   dependabot:
     needs: [actionlint, markdown, security, codeql, agent-readiness]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
