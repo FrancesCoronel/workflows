@@ -100,6 +100,8 @@ With no `test:coverage` script the job counts coverage as 0% and warns, so `min:
 | `port` | `3000` | |
 | `a11y` / `lighthouse` | `true` / `true` | |
 | `a11y-standard` | `WCAG2AA` | |
+| `lighthouse-preset` | `mobile` | `mobile` (a mid-range phone on slow 4G) or `desktop`. To gate both, call the workflow once per preset |
+| `http2` | `false` | Run Lighthouse over HTTPS and HTTP/2 through a local proxy (self-signed certificate, on `port` + 443), like Vercel and most hosts serve production. Plain localhost is HTTP/1.1, which Lighthouse's phone simulation scores about 5 points lower. axe still uses plain localhost |
 | `lighthouse-config` | `""` | Bring your own. A custom `lighthouserc.json` should leave out `startServerCommand`, since the server is already running |
 | `performance-min` | `0.9` | Scores on shared runners move a few points between runs, so 1.0 would flake |
 | `accessibility-min`, `best-practices-min`, `seo-min` | `1` | |
