@@ -1,7 +1,8 @@
 # Reusable Dependabot auto-merge. Call it with `needs: <your ci job>` so it
 # only runs after CI passes. Patch and minor bumps (and any security fix that
-# isn't a major) are squash-merged. Major bumps get a label and a comment and
-# wait for a human.
+# isn't a major) are squash-merged. Major bumps, and anything that changes a
+# file in .github/, get a label and a comment and wait for a human.
+# The policy is in APPROVALS.md. Keep the two in step.
 name: Dependabot auto-merge
 
 on:
@@ -29,11 +30,23 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - id: files
+        name: Check for workflow changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename')
+          if grep -q '^\.github/' <<< "$files"; then workflows=true; else workflows=false; fi
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
+
       - name: Merge patch and minor bumps
         if: >-
-          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
-          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
-          (inputs.allow-major && steps.meta.outputs.update-type == 'version-update:semver-major')
+          steps.files.outputs.workflows == 'false' && (
+            steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+            steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+            (inputs.allow-major && steps.meta.outputs.update-type == 'version-update:semver-major')
+          )
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
@@ -58,3 +71,17 @@ jobs:
           gh label create "major-update" --color B60205 --description "Major version bump, needs manual review" --force -R "$GITHUB_REPOSITORY"
           gh pr edit "$PR" --add-label "major-update"
           gh pr comment "$PR" --body "⚠️ Major bump ($DEPS $PREV → $NEW). CI passed, but this one waits for a human: check the changelog for breaking changes before merging."
+
+      # A major that's already held above doesn't need a second comment.
+      - name: Flag workflow changes for review
+        if: >-
+          steps.files.outputs.workflows == 'true' &&
+          (inputs.allow-major || steps.meta.outputs.update-type != 'version-update:semver-major')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          if gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx workflow-update; then exit 0; fi
+          gh label create "workflow-update" --color FBCA04 --description "Changes .github/, needs manual review" --force -R "$GITHUB_REPOSITORY"
+          gh pr edit "$PR" --add-label "workflow-update"
+          gh pr comment "$PR" --body "👀 This changes files in \`.github/\`, so it waits for a human even though CI passed: check what changed in each action before merging. See the [approvals policy](https://github.com/FrancesCoronel/workflows/blob/main/APPROVALS.md)."
