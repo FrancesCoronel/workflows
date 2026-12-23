@@ -49,6 +49,14 @@ on:
         description: Path to a lighthouserc.json (without startServerCommand). Empty generates one from urls and the minimums below
         type: string
         default: ""
+      lighthouse-preset:
+        description: mobile (a mid-range phone on slow 4G) or desktop
+        type: string
+        default: mobile
+      http2:
+        description: Run Lighthouse over HTTPS and HTTP/2, like most production hosts, through a local proxy with a self-signed certificate. Plain localhost is HTTP/1.1, which Lighthouse simulates as slower
+        type: boolean
+        default: false
       performance-min:
         description: Minimum Lighthouse performance score (0-1). Shared runners vary a few points run to run
         type: number
@@ -138,10 +146,52 @@ jobs:
           done
           echo "::error::Server didn't answer on port $PORT within 2 minutes"; cat "$RUNNER_TEMP/server.log"; exit 1
 
+      - name: Start HTTP/2 proxy
+        if: inputs.lighthouse && inputs.http2
+        working-directory: ${{ runner.temp }}
+        env:
+          PORT: ${{ inputs.port }}
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout h2-key.pem -out h2-cert.pem -days 1 -subj "/CN=localhost" 2>/dev/null
+          cat > h2-proxy.js <<'JS'
+          // HTTP/2 + TLS in front of the app's plain HTTP server, so Lighthouse sees the protocol production uses
+          const http2 = require('http2');
+          const http = require('http');
+          const fs = require('fs');
+          const port = Number(process.env.PORT);
+          const hopByHop = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection']);
+          const server = http2.createSecureServer({ key: fs.readFileSync('h2-key.pem'), cert: fs.readFileSync('h2-cert.pem') });
+          server.on('stream', (stream, headers) => {
+            stream.on('error', () => {});
+            const forward = {};
+            for (const [k, v] of Object.entries(headers)) if (!k.startsWith(':')) forward[k] = v;
+            forward.host = `localhost:${port}`;
+            const req = http.request({ host: '127.0.0.1', port, method: headers[':method'], path: headers[':path'], headers: forward }, (res) => {
+              if (stream.destroyed) return res.resume();
+              const out = { ':status': res.statusCode };
+              for (const [k, v] of Object.entries(res.headers)) if (!hopByHop.has(k)) out[k] = v;
+              stream.respond(out);
+              res.pipe(stream);
+            });
+            req.on('error', () => { if (!stream.destroyed) { stream.respond({ ':status': 502 }); stream.end(); } });
+            stream.pipe(req);
+          });
+          process.on('uncaughtException', (e) => console.error(e));
+          server.listen(port + 443);
+          JS
+          nohup node h2-proxy.js > h2-proxy.log 2>&1 &
+          for _ in $(seq 30); do
+            [ "$(curl -ksS --http2 -o /dev/null -w '%{http_version}' "https://localhost:$((PORT + 443))/")" = 2 ] && exit 0
+            sleep 1
+          done
+          echo "::error::The HTTP/2 proxy didn't answer on port $((PORT + 443))"; cat h2-proxy.log; exit 1
+
       - name: Write configs
         env:
           URLS: ${{ inputs.urls }}
           PORT: ${{ inputs.port }}
+          PRESET: ${{ inputs.lighthouse-preset }}
+          HTTP2: ${{ inputs.http2 }}
           PERF: ${{ inputs.performance-min }}
           A11Y: ${{ inputs.accessibility-min }}
           BP: ${{ inputs.best-practices-min }}
@@ -153,10 +203,18 @@ jobs:
           const urls = e.URLS.split('\n').map((s) => s.trim()).filter(Boolean)
             .map((p) => (p.startsWith('http') ? p : `http://localhost:${e.PORT}${p.startsWith('/') ? '' : '/'}${p}`));
           fs.writeFileSync(`${e.RUNNER_TEMP}/urls.json`, JSON.stringify(urls));
+          if (!['mobile', 'desktop'].includes(e.PRESET)) throw new Error(`Unknown lighthouse-preset ${e.PRESET}`);
+          const http2 = e.HTTP2 === 'true';
+          // Same pages through the HTTP/2 proxy, which listens on port + 443
+          const lighthouseUrls = http2
+            ? urls.map((u) => u.replace(`http://localhost:${e.PORT}`, `https://localhost:${Number(e.PORT) + 443}`))
+            : urls;
+          const settings = { chromeFlags: http2 ? '--no-sandbox --ignore-certificate-errors' : '--no-sandbox' };
+          if (e.PRESET === 'desktop') settings.preset = 'desktop';
           const min = (s) => ['error', { minScore: Number(s) }];
           fs.writeFileSync(`${e.RUNNER_TEMP}/lighthouserc.json`, JSON.stringify({
             ci: {
-              collect: { url: urls, numberOfRuns: 3, settings: { chromeFlags: '--no-sandbox' } },
+              collect: { url: lighthouseUrls, numberOfRuns: 3, settings },
               assert: { assertions: {
                 'categories:performance': min(e.PERF),
                 'categories:accessibility': min(e.A11Y),
