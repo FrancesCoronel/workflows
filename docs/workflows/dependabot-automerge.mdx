@@ -9,6 +9,10 @@ keywords: ["dependabot-automerge.yml", "dependabot", "auto-merge", "semver"]
 
 - **Patch and minor bumps**: merges the PR. It turns on auto-merge, which also waits for required checks. Repos without branch protection can't use auto-merge, so it merges directly.
 - **Major bumps**: adds a `major-update` label and one comment with the old and new versions, then waits for a human.
+- **Anything that changes a file in `.github/`**, such as an action bump: adds a `workflow-update` label and one comment, then waits for a human. `allow-major` doesn't override this, since actions run with the repo's tokens and secrets.
+- **Bumps it can't classify** as patch, minor or major: wait for a human.
+
+It judges the whole PR by its files and version bump, so a commit someone adds to a Dependabot PR merges with it. Put unrelated work in its own PR. The full policy for which PRs merge on their own, in every repo, is in [`APPROVALS.md`](https://github.com/FrancesCoronel/workflows/blob/main/APPROVALS.md).
 
 It only runs on PRs opened by `dependabot[bot]`, so it's safe to call on every PR.
 
@@ -39,7 +43,7 @@ Without `needs`, the merge can run before CI finishes. List every check job in `
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
 | `merge-method` | string | `squash` | `squash`, `merge` or `rebase` |
-| `allow-major` | boolean | `false` | Auto-merge major bumps too. Only for repos with strong tests |
+| `allow-major` | boolean | `false` | Auto-merge major bumps too. Only for repos with strong tests. Changes in `.github/` still wait |
 
 ## Permissions
 
@@ -48,7 +52,7 @@ The calling job must grant:
 | Permission | Why |
 | --- | --- |
 | `contents: write` | Merge the PR |
-| `pull-requests: write` | Turn on auto-merge, add the label and comment |
+| `pull-requests: write` | Turn on auto-merge, read the PR's files, add the labels and comments |
 
 ## Repo settings
 

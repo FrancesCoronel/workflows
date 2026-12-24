@@ -41,6 +41,7 @@ Check that:
 - **Allow auto-merge** is on in **Settings → General**.
 - The `dependabot` job lists every check job in `needs`, and those jobs passed.
 - The bump isn't a major. Majors get a `major-update` label and wait for you, unless `allow-major: true`.
+- The PR doesn't change `.github/`. Action bumps and other workflow changes get a `workflow-update` label and always wait for you. See [`APPROVALS.md`](https://github.com/FrancesCoronel/workflows/blob/main/APPROVALS.md).
 
 ## Community triage fails on every run
 
