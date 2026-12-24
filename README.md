@@ -12,7 +12,7 @@ Read the full docs, with a page per workflow, at [francescoronel-workflows.mintl
 | --- | --- |
 | [`ci-node.yml`](.github/workflows/ci-node.yml) | Detects npm, pnpm or yarn, installs from the lockfile, then runs whichever of `lint`, `typecheck` (or `tsc --noEmit`), `test` and `build` the repo has. Audits production deps for high and critical vulns (npm and pnpm). |
 | [`ci-markdown.yml`](.github/workflows/ci-markdown.yml) | For docs and awesome-list repos. Runs markdownlint, then checks links with lychee. On PRs it only checks the files the PR touches, so a new link gets verified without old rot blocking it. |
-| [`dependabot-automerge.yml`](.github/workflows/dependabot-automerge.yml) | Runs only after CI passes. Squash-merges Dependabot patch and minor bumps. Major bumps get a `major-update` label and a comment, then wait for a human. |
+| [`dependabot-automerge.yml`](.github/workflows/dependabot-automerge.yml) | Runs only after CI passes. Squash-merges Dependabot patch and minor bumps. Major bumps get a `major-update` label, and anything that changes `.github/` (such as action bumps) gets a `workflow-update` label. Both get a comment and wait for a human, per the [approvals policy](APPROVALS.md). |
 | [`coverage.yml`](.github/workflows/coverage.yml) | Runs `test:coverage` and reads the Istanbul `coverage-summary.json`. Fails below the `min` floor, and on PRs fails if lines, branches, functions or statements drop below the base branch. |
 | [`web-quality.yml`](.github/workflows/web-quality.yml) | Builds and starts a web app, then runs axe-core at desktop and phone widths (zero WCAG 2 AA violations) and Lighthouse CI (performance 90+, accessibility, best practices and SEO 100). |
 | [`security.yml`](.github/workflows/security.yml) | Dependency review on PRs (no new vulnerable deps at any severity), zizmor on the workflows, and gitleaks for committed secrets. |
@@ -78,7 +78,7 @@ jobs:
 | Input | Default | |
 | --- | --- | --- |
 | `merge-method` | `squash` | `squash`, `merge` or `rebase` |
-| `allow-major` | `false` | Auto-merge majors too (only for repos with strong tests) |
+| `allow-major` | `false` | Auto-merge majors too (only for repos with strong tests). Changes in `.github/` still wait |
 
 **`coverage.yml`**
 
@@ -155,6 +155,10 @@ Every repo aims for the same bar. A gate that a repo can't meet yet starts where
 | Security | `security.yml`, `codeql.yml`, `ci-node.yml` audit | No new vulnerable deps, no high or critical vulns in production deps, no CodeQL alerts, no workflow findings, no committed secrets |
 
 Coverage, accessibility and performance don't apply to Markdown and shell repos, so those run `security.yml` and their own linters.
+
+## Who can merge
+
+[APPROVALS.md](APPROVALS.md) says which PRs merge on their own and which wait for a person, for every repo that calls these workflows.
 
 ## Good to know
 

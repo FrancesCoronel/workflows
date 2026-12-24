@@ -13,6 +13,7 @@ Reusable GitHub Actions workflows that Frances's other repos call. A change here
 | `.github/workflows/` | The reusable workflows (`on: workflow_call`), plus `lint.yml` (this repo's own checks) and `tag.yml` (moves `v1`) |
 | `templates/workflows/` | Caller files to copy into another repo's `.github/workflows/` |
 | `templates/dependabot.yml` | Dependabot config to copy into another repo's `.github/` |
+| `APPROVALS.md` | Which PRs can merge on their own, in every repo. Must match `dependabot-automerge.yml` |
 | `README.md` | What each workflow does, its inputs, and the quality bar |
 | `docs/` | Mintlify docs site: `docs.json` plus a page per workflow in `docs/workflows/`. Check with `mint validate` and `mint broken-links` from `docs/` |
 
