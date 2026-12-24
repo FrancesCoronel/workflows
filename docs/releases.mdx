@@ -1,0 +1,59 @@
+---
+title: "Versions and releases"
+description: "How callers pin to v1, how changes are released, and how third-party actions are pinned."
+keywords: ["v1 tag", "release branch", "pinning", "breaking changes"]
+---
+
+## Callers pin to `@v1`
+
+Every caller uses `@v1`:
+
+```yaml
+uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+```
+
+`v1` is a tag that moves. Merging to `main` releases nothing: changes land on `main` first, and callers only see them once `v1` moves.
+
+## Release a change
+
+Once a change on `main` looks good, move `v1` in one of two ways:
+
+- Push `main` to the `release` branch:
+
+  ```bash
+  git push origin main:release
+  ```
+
+- Or run the **Move v1 tag** workflow ([`tag.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/tag.yml)) by hand from the Actions tab.
+
+Every repo picks up the new version on its next run.
+
+## Breaking changes
+
+Existing `@v1` callers must keep working. A change that would break them, such as removing an input or asking for a new permission, gets a new `v2` tag instead.
+
+<Warning>
+A new permission in a reusable workflow is a breaking change. GitHub fails the run when a reusable workflow asks for more than the caller grants.
+</Warning>
+
+## Pin to a commit instead
+
+To freeze a repo on one version, pin a full commit SHA instead of `v1`:
+
+```yaml
+uses: FrancesCoronel/workflows/.github/workflows/ci-shell.yml@<commit-sha> # v1
+```
+
+That repo then needs its own bump to pick up fixes.
+
+## Test a change before release
+
+Point one caller at a branch in a draft PR:
+
+```yaml
+uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@my-branch
+```
+
+## Third-party actions
+
+Actions from outside `actions/*` and `github/*` are pinned to full commit SHAs, with the version in a comment. Dependabot bumps them monthly in one grouped PR.

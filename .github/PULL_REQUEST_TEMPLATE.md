@@ -10,5 +10,5 @@
 - [ ] Third-party actions are pinned to a commit SHA with the version in a comment
 - [ ] Permissions are as narrow as the job allows
 - [ ] No untrusted input is interpolated into a `run:` script
-- [ ] If I added or renamed an input, I updated the README tables and `templates/`
+- [ ] If I added or renamed an input, I updated the README tables, `docs/workflows/` and `templates/`
 - [ ] Existing `@v1` callers keep working, or I've said above what breaks

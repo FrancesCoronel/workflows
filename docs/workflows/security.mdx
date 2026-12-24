@@ -1,0 +1,58 @@
+---
+title: "Security"
+description: "Block vulnerable new dependencies, audit your workflows with zizmor and scan for committed secrets with gitleaks."
+icon: "shield"
+keywords: ["security.yml", "dependency review", "zizmor", "gitleaks", "secrets scanning"]
+---
+
+[`security.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/security.yml) runs three jobs, each on by default:
+
+| Job | Tool | Fails when |
+| --- | --- | --- |
+| `dependency-review` | [Dependency review](https://github.com/actions/dependency-review-action) | A PR adds a dependency with a known vulnerability at or above `fail-on-severity`. Runs on PRs only |
+| `workflow-audit` | [zizmor](https://github.com/zizmorcore/zizmor) | Your workflows have injection risks, unpinned actions, risky triggers or over-broad permissions |
+| `secrets` | [gitleaks](https://github.com/gitleaks/gitleaks) | A credential is committed. Scans full history on pushes and the PR merge commit on PRs |
+
+Pair it with [CodeQL](/workflows/codeql) for code scanning.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  security:
+    uses: FrancesCoronel/workflows/.github/workflows/security.yml@v1
+```
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dependency-review` | boolean | `true` | Needs the dependency graph. Private repos also need GitHub Advanced Security, so set `false` there |
+| `fail-on-severity` | string | `low` | `low`, `moderate`, `high` or `critical` |
+| `workflow-audit` | boolean | `true` | Run zizmor on `.github/workflows` |
+| `zizmor-min-severity` | string | `medium` | `informational`, `low`, `medium` or `high` |
+| `secrets` | boolean | `true` | Run gitleaks |
+
+## Secrets and permissions
+
+No secrets. The workflow only needs `contents: read`.
+
+## zizmor pinning rules
+
+If the repo has a `zizmor.yml` or `.github/zizmor.yml`, zizmor uses it. Otherwise these rules apply:
+
+- `actions/*` and `github/*` may use tags, such as `actions/checkout@v7`.
+- `FrancesCoronel/workflows/*` may use `@v1`.
+- Every other action must be pinned to a full commit SHA.
+
+## Private repos
+
+Dependency review needs GitHub Advanced Security on private repos. Turn it off there:
+
+```yaml
+jobs:
+  security:
+    uses: FrancesCoronel/workflows/.github/workflows/security.yml@v1
+    with:
+      dependency-review: false
+```

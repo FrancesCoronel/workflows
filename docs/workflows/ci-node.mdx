@@ -1,0 +1,58 @@
+---
+title: "Node CI"
+description: "Install with npm, pnpm or yarn, run lint, typecheck, test and build, then audit production dependencies."
+icon: "hexagon"
+keywords: ["ci-node.yml", "npm", "pnpm", "yarn", "typecheck", "npm audit"]
+---
+
+[`ci-node.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/ci-node.yml) runs the standard checks for a Node project, using whichever scripts the repo's `package.json` defines.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+```
+
+The job is named `ci`, so the check shows as `ci / ci`. Require that check in a branch ruleset to block merges on failure.
+
+## What it runs
+
+1. **Package manager**: pnpm when there's a `pnpm-lock.yaml`, yarn when there's a `yarn.lock`, npm otherwise. It installs from the lockfile (`npm ci`, `pnpm install --frozen-lockfile` or `yarn install --frozen-lockfile`).
+2. **Node version**: the `node-version` input, else `.nvmrc`, else `.node-version`, else Node 24.
+3. **Scripts**, each only if it exists:
+   - `lint`
+   - `typecheck`, or `tsc --noEmit` when there's a `tsconfig.json` and no `typecheck` script
+   - `test`
+   - `build`
+   - every script in `extra-scripts`, in order
+4. **Audit**: `npm audit --omit=dev --audit-level=high` or `pnpm audit --prod --audit-level high`. High and critical vulnerabilities in production dependencies fail the job. Yarn repos skip the audit.
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `node-version` | string | `""` | Node version. Empty uses `.nvmrc` or `.node-version` if present, else 24 |
+| `pnpm-version` | string | `""` | pnpm version. Empty reads `packageManager` from `package.json` |
+| `working-directory` | string | `.` | For monorepos or apps in a subfolder |
+| `typecheck` | boolean | `true` | Set `false` while a repo has known type errors |
+| `extra-scripts` | string | `""` | Space-separated scripts to run after the standard ones, such as `lint:md` |
+| `run-build` | boolean | `true` | Set `false` if the build needs secrets that Dependabot PRs can't read |
+| `audit` | boolean | `true` | Fail on high and critical vulnerabilities in production dependencies (npm and pnpm) |
+
+## Secrets and permissions
+
+No secrets. The workflow only needs `contents: read`.
+
+## Example: an app in a subfolder
+
+```yaml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-node.yml@v1
+    with:
+      working-directory: apps/web
+      node-version: "22"
+      extra-scripts: lint:md lint:css
+```

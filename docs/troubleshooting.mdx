@@ -1,0 +1,52 @@
+---
+title: "Troubleshooting"
+description: "Common problems when calling the shared workflows, and how to fix them."
+keywords: ["dependabot secrets", "permissions error", "auto-merge", "pull_request_target"]
+---
+
+## Dependabot PRs can't read secrets
+
+Dependabot PRs can't read Actions secrets. Any job that needs one, such as an AI review or a Sentry upload, fails on every bump unless it skips bot PRs:
+
+```yaml
+jobs:
+  review:
+    if: github.event.pull_request.user.type != 'Bot'
+```
+
+For [Node CI](/workflows/ci-node), set `run-build: false` if the build needs secrets. For [Web quality](/workflows/web-quality), the `build-env` secret is empty on Dependabot PRs.
+
+## A run fails at startup with a permissions error
+
+A reusable workflow can't get more permissions than the calling job grants. Grant the permissions listed on the workflow's page on the job that calls it:
+
+```yaml
+jobs:
+  codeql:
+    uses: FrancesCoronel/workflows/.github/workflows/codeql.yml@v1
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+```
+
+## Merges by the workflow don't start other workflows
+
+GitHub doesn't start new runs from a push made with `GITHUB_TOKEN`. When [Dependabot auto-merge](/workflows/dependabot-automerge) merges a PR, push-to-`main` workflows don't run for that merge. Deploys through the Vercel or Netlify GitHub apps are unaffected.
+
+## Dependabot PRs don't merge
+
+Check that:
+
+- **Allow auto-merge** is on in **Settings → General**.
+- The `dependabot` job lists every check job in `needs`, and those jobs passed.
+- The bump isn't a major. Majors get a `major-update` label and wait for you, unless `allow-major: true`.
+- The PR doesn't change `.github/`. Action bumps and other workflow changes get a `workflow-update` label and always wait for you. See [`APPROVALS.md`](https://github.com/FrancesCoronel/workflows/blob/main/APPROVALS.md).
+
+## Community triage fails on every run
+
+Public repos block `pull_request_target` by default. See [Community triage](/workflows/community-triage).
+
+## A fix on main isn't reaching my repo
+
+Callers use `@v1`, which only moves on release. See [Versions and releases](/releases).

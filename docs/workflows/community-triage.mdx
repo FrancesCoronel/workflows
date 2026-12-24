@@ -1,0 +1,50 @@
+---
+title: "Community triage"
+description: "Label pull requests from outside contributors as community, so they get a careful review."
+icon: "users"
+keywords: ["community-triage.yml", "pull_request_target", "outside contributors", "labels"]
+---
+
+[`community-triage.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/community-triage.yml) adds a `community` label to PRs from people outside the repo, so they never blend in with your own work. It creates the label if it's missing.
+
+It labels PRs whose author is a first-time contributor, a past contributor, or has no association with the repo. Bots, members and collaborators are skipped. The job never checks out or runs the PR's code.
+
+<Warning>
+GitHub [blocks `pull_request_target` by default in public repos](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) since December 2, 2026. Without a policy under **Settings → Actions → Policies** that allows the event for `community.yml`, every run fails at startup. A label is rarely worth that exception, so this workflow is off by default on public repos.
+</Warning>
+
+## Usage
+
+Copy [`templates/workflows/community.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/community.yml):
+
+```yaml .github/workflows/community.yml
+name: Community
+
+# pull_request_target is safe here: the job only labels the PR and never
+# checks out or runs the contributor's code.
+on: # zizmor: ignore[dangerous-triggers]
+  pull_request_target:
+    types: [opened, reopened]
+
+jobs:
+  triage:
+    uses: FrancesCoronel/workflows/.github/workflows/community-triage.yml@v1
+    permissions:
+      pull-requests: write
+      issues: write
+```
+
+It runs on `pull_request_target` because PRs from forks get a read-only token on `pull_request`, which can't add labels.
+
+## Inputs
+
+None.
+
+## Permissions
+
+The calling job must grant:
+
+| Permission | Why |
+| --- | --- |
+| `pull-requests: write` | Add the label to the PR |
+| `issues: write` | Create the `community` label |

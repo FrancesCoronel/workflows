@@ -1,0 +1,34 @@
+---
+title: "Shell CI"
+description: "Run ShellCheck on every shell script in the repo, for dotfiles and install scripts."
+icon: "terminal"
+keywords: ["ci-shell.yml", "shellcheck", "bash", "dotfiles"]
+---
+
+[`ci-shell.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/ci-shell.yml) runs [ShellCheck](https://www.shellcheck.net/) on:
+
+- every tracked `*.sh` and `*.bash` file
+- every tracked file whose first line is a `sh`, `bash` or `dash` shebang
+
+`*.zsh` files are skipped, since ShellCheck can't parse zsh. Findings show as annotations on the PR.
+
+## Usage
+
+```yaml .github/workflows/pr.yml
+jobs:
+  ci:
+    uses: FrancesCoronel/workflows/.github/workflows/ci-shell.yml@v1
+```
+
+The full caller, with security, is in [`templates/workflows/pr-shell.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/pr-shell.yml).
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `severity` | string | `style` | Lowest severity that fails the job: `error`, `warning`, `info` or `style` |
+| `exclude` | string | `""` | Comma-separated codes to ignore, such as `SC1090,SC1091` |
+
+## Secrets and permissions
+
+No secrets. The workflow only needs `contents: read`.

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Shared workflows",
+  "description": "Reusable GitHub Actions workflows for CI, coverage, accessibility, performance, security and Dependabot. Define once, call from every repo.",
+  "colors": {
+    "primary": "#9e2b25",
+    "light": "#e5534b",
+    "dark": "#9e2b25"
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": [
+          "index",
+          "quickstart",
+          "quality-bar",
+          "releases"
+        ]
+      },
+      {
+        "group": "Workflows",
+        "pages": [
+          "workflows/ci-node",
+          "workflows/coverage",
+          "workflows/web-quality",
+          "workflows/security",
+          "workflows/codeql",
+          "workflows/ci-markdown",
+          "workflows/ci-shell",
+          "workflows/dependabot-automerge",
+          "workflows/agent-readiness",
+          "workflows/community-triage"
+        ]
+      },
+      {
+        "group": "Help",
+        "pages": [
+          "troubleshooting",
+          "contributing"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/FrancesCoronel/workflows"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/FrancesCoronel/workflows",
+      "website": "https://www.francescoronel.com"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude"
+    ]
+  }
+}

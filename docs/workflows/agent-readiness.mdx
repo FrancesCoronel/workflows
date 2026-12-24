@@ -1,0 +1,73 @@
+---
+title: "Agent readiness"
+description: "Keep AGENTS.md small and accurate, and check that a website is readable by AI agents."
+icon: "sparkles"
+keywords: ["agent-readiness.yml", "AGENTS.md", "llms.txt", "ai agents", "claudebot"]
+---
+
+[`agent-readiness.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/agent-readiness.yml) keeps the fixes from an agent-readiness audit from drifting back. It has two jobs.
+
+## Repo checks
+
+These fail the job:
+
+- `AGENTS.md` exists at the repo root.
+- It's at most `agents-md-max-bytes` (12 KB by default). Long how-tos belong in docs or skills it links to.
+- Every `npm run <script>`, `npm test` and `npm start` it names exists in `package.json`.
+- Every relative path it links to, or names in a code span, exists.
+
+## Site checks
+
+These only run when you set `site-url`, and only warn:
+
+- `/llms.txt` returns 200, and the homepage links to it with an `<a>` or `<link>`.
+- The homepage answers an AI agent's user agent with 200, not a 403.
+- The homepage HTML has an `<h1>` and at least 50 words of text without JavaScript.
+
+Outside PRs, failing site checks open or update one issue labelled `agent-readiness` in the repo, with the results as JSON. The issue closes once the checks pass again.
+
+## Usage
+
+Copy [`templates/workflows/agent-readiness.yml`](https://github.com/FrancesCoronel/workflows/blob/main/templates/workflows/agent-readiness.yml). It runs every Monday and on PRs that touch `AGENTS.md`, `CLAUDE.md` or `package.json`:
+
+```yaml .github/workflows/agent-readiness.yml
+name: Agent readiness
+
+on:
+  pull_request:
+    paths: [AGENTS.md, CLAUDE.md, package.json]
+  schedule:
+    - cron: "23 15 * * 1" # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-readiness:
+    uses: FrancesCoronel/workflows/.github/workflows/agent-readiness.yml@v1
+    permissions:
+      contents: read
+      issues: write
+    with:
+      # Delete for repos without a website
+      site-url: https://example.com
+```
+
+## Inputs
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `agents-md-max-bytes` | number | `12288` | Largest `AGENTS.md` allowed, in bytes |
+| `site-url` | string | `""` | Site to check, such as `https://example.com`. Empty skips the site checks |
+| `agent-user-agent` | string | ClaudeBot's user agent | User agent sent for the 403 check |
+| `report-issue` | boolean | `true` | Outside PRs, open or update an issue when site checks fail, and close it once they pass |
+
+## Permissions
+
+The calling job must grant:
+
+| Permission | Why |
+| --- | --- |
+| `contents: read` | Check out the repo |
+| `issues: write` | Open, update and close the `agent-readiness` issue. Only the site job uses it, but GitHub checks it for the whole call |
