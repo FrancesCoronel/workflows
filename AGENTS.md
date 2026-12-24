@@ -13,6 +13,7 @@ Reusable GitHub Actions workflows that Frances's other repos call. A change here
 | `.github/workflows/` | The reusable workflows (`on: workflow_call`), plus `lint.yml` (this repo's own checks) and `tag.yml` (moves `v1`) |
 | `templates/workflows/` | Caller files to copy into another repo's `.github/workflows/` |
 | `templates/dependabot.yml` | Dependabot config to copy into another repo's `.github/` |
+| `templates/vercel-site/` | Starter for new sites on Vercel, copied into a new repo by the Deploy button in the README. A full Next.js app with its own `AGENTS.md`. Keep it small, and keep the path: the button links to it |
 | `APPROVALS.md` | Which PRs can merge on their own, in every repo. Must match `dependabot-automerge.yml` |
 | `README.md` | What each workflow does, its inputs, and the quality bar |
 | `docs/` | Mintlify docs site: `docs.json` plus a page per workflow in `docs/workflows/`. Check with `mint validate` and `mint broken-links` from `docs/` |
@@ -29,10 +30,12 @@ Reusable GitHub Actions workflows that Frances's other repos call. A change here
 ## Check a change
 
 ```bash
-actionlint .github/workflows/*.yml templates/workflows/*.yml
+actionlint .github/workflows/*.yml templates/workflows/*.yml templates/vercel-site/.github/workflows/*.yml
 ```
 
-`lint.yml` runs that, plus the shared Markdown, security, CodeQL and agent-readiness workflows against this repo. For a behavior change, also point one caller at your branch (`uses: FrancesCoronel/workflows/.github/workflows/<file>.yml@<branch>`) in a draft PR: `dotfiles` for shell, `quipu` for Node, `FrancesCoronel` for Markdown.
+For the starter, run the checks in its own `AGENTS.md` from `templates/vercel-site/`.
+
+`lint.yml` runs both, plus the shared Markdown, security, CodeQL and agent-readiness workflows against this repo. For a behavior change, also point one caller at your branch (`uses: FrancesCoronel/workflows/.github/workflows/<file>.yml@<branch>`) in a draft PR: `dotfiles` for shell, `quipu` for Node, `FrancesCoronel` for Markdown.
 
 ## Releases
 

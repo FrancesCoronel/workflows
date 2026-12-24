@@ -18,7 +18,7 @@ Fixes and hardening are welcome. A change here reaches every repo that calls the
 ## Check a change
 
 ```bash
-actionlint .github/workflows/*.yml templates/workflows/*.yml
+actionlint .github/workflows/*.yml templates/workflows/*.yml templates/vercel-site/.github/workflows/*.yml
 ```
 
 The repo's own [`lint.yml`](https://github.com/FrancesCoronel/workflows/blob/main/.github/workflows/lint.yml) runs actionlint plus the shared Markdown, security, CodeQL and agent-readiness workflows on every PR. For a behavior change, also point one caller at your branch in a draft PR. See [Versions and releases](/releases#test-a-change-before-release).

@@ -21,7 +21,7 @@ jobs:
       - name: actionlint
         run: |
           bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
-          ./actionlint -color .github/workflows/*.yml templates/workflows/*.yml
+          ./actionlint -color .github/workflows/*.yml templates/workflows/*.yml templates/vercel-site/.github/workflows/*.yml
 
   markdown:
     uses: ./.github/workflows/ci-markdown.yml
@@ -44,10 +44,48 @@ jobs:
       contents: read
       issues: write # the shared workflow asks for it; only its site check uses it
 
-  # Dogfood the shared auto-merge on this repo's own Dependabot PRs. They only
-  # bump actions, so it labels them for review instead of merging.
+  # The starter in templates/vercel-site, checked the way a new site checks itself
+  starter-ci:
+    uses: ./.github/workflows/ci-node.yml
+    with:
+      working-directory: templates/vercel-site
+      extra-scripts: build-storybook
+
+  starter-coverage:
+    uses: ./.github/workflows/coverage.yml
+    with:
+      working-directory: templates/vercel-site
+      ratchet: false # the floor is already 100
+
+  starter-web-quality:
+    uses: ./.github/workflows/web-quality.yml
+    with:
+      working-directory: templates/vercel-site
+
+  starter-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: templates/vercel-site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: templates/vercel-site/.nvmrc
+          cache: npm
+          cache-dependency-path: templates/vercel-site/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+
+  # Dogfood the shared auto-merge on this repo's own Dependabot PRs. Action bumps
+  # get a label and wait; patch and minor bumps in the starter merge.
   dependabot:
-    needs: [actionlint, markdown, security, codeql, agent-readiness]
+    needs: [actionlint, markdown, security, codeql, agent-readiness, starter-ci, starter-coverage, starter-web-quality, starter-e2e]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     uses: ./.github/workflows/dependabot-automerge.yml
     permissions:
