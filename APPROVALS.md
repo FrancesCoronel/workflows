@@ -32,7 +32,7 @@ These hold for every author and every repo:
 | [francescoronel.com](https://github.com/FrancesCoronel/francescoronel.com) | Dependabot majors merge on their own (`allow-major: true`). Agents may merge after the steps in its `AGENTS.md`. |
 | quipu | Every merge to `main` publishes a release, including Dependabot's. Agents never merge. |
 | [dotfiles](https://github.com/FrancesCoronel/dotfiles) and [FrancesCoronel](https://github.com/FrancesCoronel/FrancesCoronel) | Dependabot only bumps actions there, so nothing merges on its own. |
-| workflows (this repo) | Same as above. Merging releases nothing: moving the `v1` tag is a separate step that needs Frances's go-ahead. |
+| workflows (this repo) | Action bumps wait. Patch and minor bumps in `templates/vercel-site/` merge on their own, so new sites start up to date. Merging releases nothing: moving the `v1` tag is a separate step that needs Frances's go-ahead. |
 
 A repo that isn't listed follows the first table. To add an exception, update this file along with that repo's caller file.
 

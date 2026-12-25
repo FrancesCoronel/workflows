@@ -17,6 +17,7 @@
         "group": "Get started",
         "pages": [
           "index",
+          "new-site",
           "quickstart",
           "quality-bar",
           "releases"

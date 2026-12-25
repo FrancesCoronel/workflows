@@ -6,6 +6,12 @@ Each repo keeps a tiny caller file. The real logic lives here, so a fix in this 
 
 Read the full docs, with a page per workflow, at [francescoronel-workflows.mintlify.site](https://francescoronel-workflows.mintlify.site). They live in [`docs/`](docs) and publish with [Mintlify](https://mintlify.com). Preview them with `npm i -g mint && cd docs && mint dev`.
 
+## Start a new site
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FFrancesCoronel%2Fworkflows%2Ftree%2Fmain%2Ftemplates%2Fvercel-site)
+
+The button copies [`templates/vercel-site`](templates/vercel-site) into a new GitHub repo of yours and puts it online. Pick a name, wait for the build, and you have a live site with Next.js, Tailwind and every check below already set up. Then open the new repo in Claude Code and describe your idea. The [guide](docs/new-site.mdx) has the details.
+
 ## What's inside
 
 | Workflow | What it does |

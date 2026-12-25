@@ -1,5 +1,21 @@
 version: 2
 updates:
+  # The starter for new sites
+  - package-ecosystem: npm
+    directory: /templates/vercel-site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      # Keep @types/node on the Node major we run
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

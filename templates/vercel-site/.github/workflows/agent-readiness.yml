@@ -1,0 +1,19 @@
+name: Agent readiness
+
+on:
+  pull_request:
+    paths: [AGENTS.md, CLAUDE.md, package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-readiness:
+    uses: FrancesCoronel/workflows/.github/workflows/agent-readiness.yml@v1
+    permissions:
+      contents: read
+      issues: write
+    # Once the site is live, also check that agents can read it:
+    # with:
+    #   site-url: https://example.com

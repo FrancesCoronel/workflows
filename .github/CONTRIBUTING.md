@@ -14,7 +14,7 @@ For a new workflow or a new input, [open an issue](https://github.com/FrancesCor
 
 1. Fork the repo and create a branch off `main`
 2. Make your change
-3. Run `actionlint .github/workflows/*.yml templates/workflows/*.yml` (CI runs it too)
+3. Run `actionlint .github/workflows/*.yml templates/workflows/*.yml templates/vercel-site/.github/workflows/*.yml` (CI runs it too)
 4. Open a pull request and fill in the template
 
 ## Ground rules

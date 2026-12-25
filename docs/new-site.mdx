@@ -1,0 +1,40 @@
+---
+title: "Start a new site"
+description: "Turn an idea into a live website on Vercel with one button, with tests, accessibility checks and CI already set up."
+keywords: ["vercel", "deploy button", "template", "next.js", "starter"]
+---
+
+<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FFrancesCoronel%2Fworkflows%2Ftree%2Fmain%2Ftemplates%2Fvercel-site">Deploy a new site to Vercel</a>
+
+The link copies the [starter](https://github.com/FrancesCoronel/workflows/tree/main/templates) into a new GitHub repo and deploys it. It works from a phone.
+
+<Steps>
+  <Step title="Create it">
+    Open the link, choose the Vercel team and the GitHub account, and name the repo after your idea. The site goes live on a `.vercel.app` address when the build finishes.
+  </Step>
+  <Step title="Describe your idea">
+    Open the new repo in Claude Code and say what the site is for. Its `AGENTS.md` tells the agent to replace the placeholder name, description and home page first. You get a pull request with a preview link.
+  </Step>
+  <Step title="Merge it">
+    Merging to `main` updates the live site.
+  </Step>
+</Steps>
+
+## Worth doing once per site
+
+- **Vercel:** turn on **Analytics** and **Speed Insights** in the project. The code for both is already there.
+- **GitHub:** in **Settings → General**, turn on **Allow auto-merge** and **Automatically delete head branches**.
+- **Public repos:** import `.github/ruleset.json` under **Settings → Rules → Rulesets**, so nothing merges with a failing check.
+- **Custom domain:** add it to the Vercel project. The sitemap, canonical links and social image follow it on the next deploy.
+
+## What you get
+
+- Next.js, React, TypeScript and Tailwind 4, with Storybook
+- A home page, 404 and error pages, in light and dark
+- A sitemap, `robots.txt`, a social image and `llms.txt`
+- Unit, browser and accessibility tests, run by the [shared workflows](/quickstart) on every pull request
+- Dependabot, with patch and minor bumps merging on their own once checks pass
+
+Sentry, Markdown content, databases and sign-in are left out. Add them when a site needs them.
+
+A site keeps the copy it started with. Later changes to the starter don't reach it, but changes to the shared workflows do.
